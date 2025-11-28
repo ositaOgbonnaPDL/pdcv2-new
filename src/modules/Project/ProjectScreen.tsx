@@ -20,6 +20,8 @@ import {Box, Button, Screen, Spacer} from '../../components';
 import useSettingsStore, {
   colorSchemeSelector,
 } from '../../stores/settingsStore';
+import {useTracking} from '../../contexts/TrackingContext';
+import {useTaskStore} from '../../stores/taskStore';
 import {radius, primary, primaryDark} from '../../theme';
 import {Project as ProjectType} from '../../types/project';
 
@@ -66,6 +68,8 @@ export default function ProjectScreen() {
   const {params = {}} = useRoute();
   const {colors} = useTheme();
   const colorScheme = useSettingsStore(colorSchemeSelector);
+  const tracking = useTracking();
+  const taskStore = useTaskStore();
 
   const project = (params as any).project as ProjectType;
 
@@ -73,8 +77,12 @@ export default function ProjectScreen() {
 
   const isDark = colorScheme === 'dark';
 
-  // Placeholder for collected data - will be connected to TaskManager in Phase 13
-  const [collectedData] = useState<any[]>([]);
+  // Get collected data from task store
+  const collectedData = React.useMemo(() => {
+    return Object.values(taskStore.tasks).filter(
+      task => task.projectId === id
+    );
+  }, [taskStore.tasks, id]);
 
   const isMapButtonDisabled = collectedData.length === 0;
 
@@ -106,14 +114,42 @@ export default function ProjectScreen() {
 
               {trackingStatus && trackingStatus !== 'disabled' && (
                 <Box flexDirection="row" alignItems="center">
+                  <View
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: 5,
+                      backgroundColor: tracking.isTracking
+                        ? tracking.isPaused
+                          ? '#FF9800'
+                          : '#4CAF50'
+                        : MD3Colors.neutral50,
+                      marginRight: 8,
+                    }}
+                  />
                   <Text
                     variant="bodyLarge"
                     style={{
                       fontWeight: '700',
                       color: MD3Colors.neutral50,
                     }}>
-                    Tracking: Not available yet
+                    Tracking:{' '}
+                    {tracking.isTracking
+                      ? tracking.isPaused
+                        ? 'Paused'
+                        : 'Active'
+                      : 'Stopped'}
                   </Text>
+                  {tracking.odometer > 0 && (
+                    <Text
+                      variant="bodySmall"
+                      style={{
+                        marginLeft: 8,
+                        color: MD3Colors.neutral60,
+                      }}>
+                      {(tracking.odometer / 1000).toFixed(2)} km
+                    </Text>
+                  )}
                 </Box>
               )}
             </Spacer>
@@ -182,14 +218,18 @@ export default function ProjectScreen() {
                 size="small"
                 color={fabColor}
                 style={[fabStyle, {marginBottom: 10}]}
-                onPress={() =>
-                  Alert.alert(
-                    'Tracker',
-                    'Background tracking will be available in a later phase (Phase 9)',
-                    [{text: 'OK'}],
-                  )
+                onPress={async () => {
+                  if (tracking.isTracking) {
+                    // Navigate to tracker screen to view/manage
+                    nav.navigate('Tracker', {projectId: id, projectName: name});
+                  } else {
+                    // Start tracking
+                    await tracking.startTracking(id, name);
+                  }
+                }}
+                icon={
+                  tracking.isTracking ? 'map-marker-check' : 'map-marker-path'
                 }
-                icon="map-marker-path"
               />
             </MotiView>
           </AnimatePresence>
