@@ -15,7 +15,9 @@ import AppNavigator from './src/navigation';
 import {queryClient} from './src/api/queryClient';
 import {lightTheme, darkTheme} from './src/theme';
 import useSettingsStore, {colorSchemeSelector} from './src/stores/settingsStore';
+import {useTaskStore} from './src/stores/taskStore';
 import {loadSavedLanguage} from './src/utils/language';
+import {processAllPendingTasks} from './src/services/taskService';
 
 function App() {
   const systemColorScheme = useColorScheme();
@@ -26,6 +28,18 @@ function App() {
   // Initialize i18n with saved language preference
   useEffect(() => {
     loadSavedLanguage();
+  }, []);
+
+  // Initialize task store and process pending uploads
+  useEffect(() => {
+    const initializeTasks = async () => {
+      await useTaskStore.getState().loadTasks();
+      // Process pending tasks in background
+      processAllPendingTasks().catch(error => {
+        console.error('Failed to process pending tasks:', error);
+      });
+    };
+    initializeTasks();
   }, []);
 
   // Update settings store when system color scheme changes
