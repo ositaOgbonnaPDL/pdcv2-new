@@ -18,6 +18,7 @@ import {lightTheme, darkTheme} from './src/theme';
 import useSettingsStore, {colorSchemeSelector} from './src/stores/settingsStore';
 import {useTaskStore} from './src/stores/taskStore';
 import {NetworkProvider} from './src/contexts/NetworkContext';
+import {TrackingProvider} from './src/contexts/TrackingContext';
 import {loadSavedLanguage} from './src/utils/language';
 import {processAllPendingTasks} from './src/services/taskService';
 
@@ -93,13 +94,15 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <PaperProvider theme={theme}>
         <NetworkProvider>
-          <SafeAreaProvider>
-            <StatusBar
-              barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-              backgroundColor={isDarkMode ? theme.colors.primaryDark : theme.colors.primaryContainer}
-            />
-            <AppNavigator />
-          </SafeAreaProvider>
+          <TrackingProvider>
+            <SafeAreaProvider>
+              <StatusBar
+                barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+                backgroundColor={isDarkMode ? theme.colors.primaryDark : theme.colors.primaryContainer}
+              />
+              <AppNavigator />
+            </SafeAreaProvider>
+          </TrackingProvider>
         </NetworkProvider>
       </PaperProvider>
     </QueryClientProvider>
