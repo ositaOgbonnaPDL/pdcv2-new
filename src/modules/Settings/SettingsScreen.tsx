@@ -21,9 +21,12 @@ import {useQueryClient} from '@tanstack/react-query';
 
 import {Box, Screen, Spacer} from '../../components';
 import {useAuthStore, useSettingsStore, MediaQuality} from '../../stores';
+import {useTaskStore} from '../../stores/taskStore';
 import {radius, primaryDark} from '../../theme';
 import {QUERY_KEYS} from '../../utils';
 import {Card, SettingsSwitch} from './components';
+import {changeLanguage, getCurrentLanguage} from '../../utils/language';
+import {useTranslation} from 'react-i18next';
 
 const themes: ColorSchemeName[] = ['dark', 'light'];
 
@@ -114,6 +117,115 @@ const ThemeSection = () => {
             />
           </Spacer>
         </Box>
+      </Spacer>
+    </View>
+  );
+};
+
+const LanguageSection = () => {
+  const {colors} = useTheme();
+  const colorScheme = useSettingsStore((state) => state.colorScheme);
+  const {i18n} = useTranslation();
+  const [currentLang, setCurrentLang] = React.useState(getCurrentLanguage());
+
+  const isDark = colorScheme === 'dark';
+  const checkboxColor = isDark ? '#FFFFFF' : colors.primary;
+
+  const languages = [
+    {code: 'en', label: 'English'},
+    // Add more languages when translations are available
+    // {code: 'es', label: 'Español'},
+    // {code: 'fr', label: 'Français'},
+  ];
+
+  const handleLanguageChange = async (langCode: string) => {
+    await changeLanguage(langCode);
+    setCurrentLang(langCode);
+  };
+
+  return (
+    <View style={styles.section}>
+      <Spacer>
+        <Title>Language</Title>
+        <Card>
+          <Spacer>
+            <View style={styles.qualityContainer}>
+              {languages.map(({code, label}) => (
+                <TouchableOpacity
+                  key={code}
+                  style={styles.qualityOption}
+                  onPress={() => handleLanguageChange(code)}>
+                  <View
+                    style={[
+                      styles.checkbox,
+                      {borderColor: checkboxColor},
+                      code === currentLang && [
+                        styles.checkboxChecked,
+                        {backgroundColor: checkboxColor},
+                      ],
+                    ]}
+                  />
+                  <Paragraph style={{color: checkboxColor, marginLeft: 8}}>
+                    {label}
+                  </Paragraph>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Spacer>
+        </Card>
+      </Spacer>
+    </View>
+  );
+};
+
+const TrackingSection = () => {
+  const {colors} = useTheme();
+  const taskStore = useTaskStore();
+  const [tracksCount, setTracksCount] = React.useState(0);
+  const [gpsAccuracy, setGpsAccuracy] = React.useState(true);
+
+  // Count pending tracks (tasks with geometry)
+  React.useEffect(() => {
+    const pendingTracks = Object.values(taskStore.tasks).filter(
+      task => task.geometry && task.state !== 'DONE'
+    ).length;
+    setTracksCount(pendingTracks);
+  }, [taskStore.tasks]);
+
+  return (
+    <View style={styles.section}>
+      <Spacer>
+        <Title>Tracking</Title>
+        <View>
+          <Spacer>
+            <Card style={styles.cardRow}>
+              <Subheading>Enable GPS Accuracy</Subheading>
+              <SettingsSwitch
+                value={gpsAccuracy}
+                onValueChange={setGpsAccuracy}
+              />
+            </Card>
+
+            <Card>
+              <Spacer>
+                <Subheading>Tracks Not Yet Uploaded</Subheading>
+                <View style={styles.trackCountContainer}>
+                  <Paragraph style={styles.trackCount}>{tracksCount}</Paragraph>
+                  <Button
+                    mode="outlined"
+                    onPress={() => {
+                      const pending = Object.values(taskStore.tasks).filter(
+                        task => task.geometry && task.state !== 'DONE'
+                      ).length;
+                      setTracksCount(pending);
+                    }}>
+                    Refresh
+                  </Button>
+                </View>
+              </Spacer>
+            </Card>
+          </Spacer>
+        </View>
       </Spacer>
     </View>
   );
@@ -231,8 +343,10 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.content}>
           <Spacer gap={20}>
+            <LanguageSection />
             <MediaSection />
             <ThemeSection />
+            <TrackingSection />
           </Spacer>
         </View>
       </ScrollView>
@@ -313,5 +427,14 @@ const styles = StyleSheet.create({
   themeLabel: {
     fontWeight: '500',
     textTransform: 'capitalize',
+  },
+  trackCountContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  trackCount: {
+    fontSize: 24,
+    fontWeight: 'bold',
   },
 });
